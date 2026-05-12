@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Третий Мир — Война Королей</title>
+<style>
+:root{
+  --top-red:#3a0a0a; --top-red-2:#5a0e0e;
+  --gold:#d4a236; --gold-bright:#f0c958; --gold-dark:#8a6020;
+  --wood:#3a1f10; --wood-light:#5a2f18; --wood-dark:#1a0d05;
+  --parchment:#e8d9b6; --ink:#2a1d0e;
+  --shadow:rgba(0,0,0,.6);
+  --green-btn:#2d6b3a; --green-btn-2:#1d4a26;
+  --red-btn:#8a2424; --red-btn-2:#5a1414;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;font-family:'Times New Roman',Georgia,serif;background:#0a0604;color:#fff;user-select:none;-webkit-user-select:none;}
+button{font-family:inherit;background:none;border:0;color:inherit;cursor:pointer;}
+img{image-rendering:pixelated;}
+
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto auto 1fr auto;background:#0a0604;}
+
+/* Статусная полоса */
+#statusbar{height:34px;background:linear-gradient(180deg,var(--top-red-2),var(--top-red) 50%,#1a0404);border-bottom:1px solid var(--gold-dark);display:flex;align-items:center;justify-content:center;gap:18px;font-size:18px;}
+#statusbar .ind{cursor:pointer;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5));position:relative;}
+#statusbar .ind .badge{position:absolute;top:-6px;right:-8px;background:#c41010;color:#fff;font-size:10px;font-weight:bold;border-radius:50%;padding:1px 4px;min-width:14px;text-align:center;border:1px solid #fff;}
+#statusbar .conn{font-size:11px;letter-spacing:1px;}
+#statusbar .conn.ok{color:#5cff7a;}
+#statusbar .conn.off{color:#ff5a5a;}
+
+/* Топбар ресурсов */
+#topbar{background:linear-gradient(180deg,#0a0604 0%,#1a0a04 6%,#0a0604 100%);border-top:1px solid var(--gold);border-bottom:1px solid var(--gold);padding:6px 8px;display:grid;grid-template-columns:repeat(4,1fr);gap:2px 6px;font-size:14px;color:#fff;}
+#topbar .res{display:flex;align-items:center;gap:4px;padding:1px 2px;white-space:nowrap;}
+#topbar .res .ico{font-size:18px;line-height:1;flex-shrink:0;}
+#topbar .res .v{font-weight:bold;text-shadow:1px 1px 0 #000;}
+#topbar .res.low .v{color:#ff8080;}
+#topbar .res.full .v{color:#ffd44a;}
+
+/* Карта */
+#main{position:relative;overflow:hidden;background:#5a4525;}
+#mapwrap{position:absolute;inset:0;overflow:hidden;touch-action:none;}
+#map{position:absolute;transform-origin:0 0;will-change:transform;}
+#main.loc-castle{background:linear-gradient(180deg,#5a8a3a,#3a6a2a);}
+#main.loc-lands{background:linear-gradient(180deg,#4a6a2a,#3a5a1a);}
+#main.loc-world{background:linear-gradient(180deg,#6a8a4a,#4a6a2a);}
+
+/* Выдвижное меню */
+#sideToggle{position:absolute;top:50%;right:0;transform:translateY(-50%);width:42px;height:64px;background:linear-gradient(180deg,#9a6a30,var(--wood-light));border:2px solid var(--gold);border-right:0;border-radius:8px 0 0 8px;display:flex;align-items:center;justify-content:center;z-index:8;color:var(--gold-bright);font-size:22px;box-shadow:-2px 2px 8px var(--shadow);}
+#sidePanel{position:absolute;top:50%;right:42px;transform:translate(120%,-50%);transition:transform .3s;background:linear-gradient(180deg,var(--wood-light),var(--wood));border:2px solid var(--gold);border-radius:6px 0 0 6px;padding:6px 4px;z-index:7;display:flex;flex-direction:column;gap:4px;box-shadow:-3px 3px 12px var(--shadow);}
+#sidePanel.show{transform:translate(0,-50%);}
+#sidePanel .ip{width:54px;height:54px;background:linear-gradient(180deg,#c08840,#8a5a20);border:2px solid var(--gold);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 1px 2px rgba(0,0,0,.4);}
+#sidePanel .ip:active{filter:brightness(.85);}
+
+/* Очередь */
+.queue-bubble{position:absolute;background:radial-gradient(circle at 35% 30%,#888,#444);color:#fff;border:2px solid #ddd;border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:18px;text-shadow:1px 1px 0 #000;box-shadow:0 2px 4px rgba(0,0,0,.5);pointer-events:none;z-index:6;animation:pulse 2s ease-in-out infinite;}
+@keyframes pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.06);}}
+
+/* Таймер */
+#timebar{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.7);color:#fff;padding:3px 14px;border-radius:14px;font-size:14px;font-family:monospace;font-weight:bold;z-index:5;border:1px solid rgba(255,255,255,.2);}
+
+/* Вкладки */
+#bottombar{background:linear-gradient(0deg,#0a0604,#1a0a04);border-top:1px solid var(--gold);padding:4px;display:grid;grid-template-columns:repeat(5,1fr);gap:3px;z-index:10;box-shadow:0 -2px 8px rgba(0,0,0,.5);}
+.tab{padding:4px 2px 6px;background:linear-gradient(180deg,#3a1f10,#1a0d05);border:2px solid #6a4a20;border-radius:6px;color:#d4a236;font-size:10px;font-weight:bold;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;text-transform:uppercase;text-shadow:1px 1px 0 #000;}
+.tab .glyph{font-size:24px;line-height:1;filter:drop-shadow(0 1px 0 #000);}
+.tab.active{background:linear-gradient(180deg,#5a3018,#2a1408);border-color:var(--gold-bright);color:var(--gold-bright);box-shadow:0 0 6px rgba(240,201,88,.4),inset 0 0 4px rgba(0,0,0,.4);}
+.tab:active{filter:brightness(1.2);}
+
+/* Гексы */
+.hex{position:absolute;pointer-events:none;transition:filter .15s;}
+.hex svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;}
+.hex svg .body{pointer-events:auto;cursor:pointer;}
+.hex svg .body:hover{filter:brightness(1.15);}
+.hex .content{position:relative;z-index:1;width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6%;pointer-events:none;}
+.hex .label{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.65);color:#fff;font-size:9px;padding:0 4px;border-radius:2px;white-space:nowrap;z-index:2;pointer-events:none;}
+.hex .lvl{position:absolute;top:18%;right:18%;background:rgba(0,0,0,.75);color:var(--gold-bright);font-size:10px;font-weight:bold;padding:0 3px;border-radius:2px;z-index:3;font-family:monospace;}
+.hex .building{display:flex;align-items:center;justify-content:center;line-height:1;filter:drop-shadow(2px 3px 0 rgba(0,0,0,.4));pointer-events:none;}
+
+.hex.empty .body, .hex.castle-grass .body{fill:#7a8a4a;stroke:#3a3a1a;}
+.hex.grass .body, .hex.deep-grass .body{fill:#5a7a3a;stroke:#3a4a2a;}
+.hex.forest .body{fill:#9a3a3a;stroke:#5a1010;}
+.hex.stone-deposit .body{fill:#a0a0a0;stroke:#404040;}
+.hex.field .body{fill:#bcb544;stroke:#7a6a20;}
+.hex.water .body{fill:#4a7aaa;stroke:#205080;}
+.hex.bandit .body{fill:#5a4525;stroke:#1a1005;}
+.hex.oasis .body{fill:#5cd4a0;stroke:#1c6450;}
+.hex.player .body{fill:#9aa4ac;stroke:#404a55;}
+.hex.player.you .body{fill:#d4a236;stroke:#7a5018;}
+
+.hex .terrain-icon{position:absolute;top:20%;left:50%;transform:translate(-50%,0);line-height:1;filter:drop-shadow(2px 3px 0 rgba(0,0,0,.4));pointer-events:none;z-index:1;}
+
+.hex.is-building::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(255,200,0,.25) 0 8px,transparent 8px 16px);animation:building 1s linear infinite;pointer-events:none;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);}
+@keyframes building{to{background-position:16px 0;}}
+
+/* Модалка */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;z-index:50;padding:8px;animation:fadein .15s;}
+@keyframes fadein{from{opacity:0;}to{opacity:1;}}
+.modal{background:#3a1f10;border:2px solid var(--gold);border-radius:6px;max-width:480px;width:100%;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.7);position:relative;}
+.modal h2{background:linear-gradient(180deg,var(--top-red-2),var(--top-red));color:#fff;padding:8px 14px;font-size:18px;font-weight:normal;text-align:center;border-bottom:1px solid var(--gold);text-shadow:1px 1px 0 #000;position:relative;letter-spacing:1px;}
+.modal h2 .close{position:absolute;top:50%;right:8px;transform:translateY(-50%);width:30px;height:30px;background:linear-gradient(180deg,#c44848,#7a2828);border:1px solid #fff;border-radius:4px;font-size:18px;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;}
+.modal .body{flex:1;overflow-y:auto;padding:14px;background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.05)),repeating-linear-gradient(0deg,#3a1f10 0 4px,#421f10 4px 8px);color:#e8d9b6;font-size:15px;line-height:1.5;}
+.modal .body p{margin-bottom:8px;}
+.modal .actions{padding:10px 14px;background:linear-gradient(0deg,#1a0a04,#3a1f10);border-top:1px solid var(--gold-dark);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+
+.btn{padding:10px 18px;background:linear-gradient(180deg,#3a8a4a,var(--green-btn-2));color:#fff;border:2px solid #5cff7a;border-radius:6px;font-weight:bold;font-size:14px;letter-spacing:1px;text-transform:uppercase;text-shadow:1px 1px 0 #000;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 2px 4px rgba(0,0,0,.4);min-width:120px;}
+.btn:hover:not(:disabled){filter:brightness(1.15);}
+.btn:active:not(:disabled){transform:translateY(1px);}
+.btn:disabled{opacity:.45;cursor:not-allowed;border-color:#888;}
+.btn.danger{background:linear-gradient(180deg,#c43a3a,var(--red-btn-2));border-color:#ff5a5a;}
+.btn.warn{background:linear-gradient(180deg,#c4a83a,#7a6a14);border-color:#ffd44a;color:#1a0a04;text-shadow:none;}
+.btn.secondary{background:linear-gradient(180deg,#6a5a40,#3a2f20);border-color:#a89070;}
+
+.build-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;}
+.build-card{background:linear-gradient(180deg,#5a3018,#2a1408);border:2px solid var(--gold-dark);border-radius:5px;padding:8px 6px;cursor:pointer;text-align:center;position:relative;}
+.build-card:hover{border-color:var(--gold-bright);transform:translateY(-1px);}
+.build-card.disabled{opacity:.45;cursor:not-allowed;}
+.build-card .glyph{font-size:38px;line-height:1;margin:2px 0 4px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.4));}
+.build-card .nm{font-size:13px;font-weight:bold;color:var(--gold-bright);line-height:1.2;margin-bottom:4px;text-shadow:1px 1px 0 #000;}
+.build-card .cost{font-size:11px;color:#e8d9b6;line-height:1.4;}
+.build-card .cost .c{margin:0 2px;white-space:nowrap;}
+.build-card .cost .c.bad{color:#ff8080;}
+
+.progress{height:14px;background:linear-gradient(180deg,#1a0a04,#3a1f10);border:1px solid var(--gold-dark);border-radius:8px;overflow:hidden;margin:6px 0;}
+.progress > div{height:100%;background:linear-gradient(180deg,#5cffe0,#0a8a8a);transition:width .5s linear;}
+
+#toasts{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:6px;pointer-events:none;}
+.toast{background:rgba(20,8,4,.95);border:1px solid var(--gold);color:var(--gold-bright);padding:8px 14px;border-radius:4px;font-size:14px;animation:slidein .25s,fadeout .25s 2.7s;text-shadow:1px 1px 0 #000;}
+.toast.err{border-color:#c44848;color:#ffb0b0;}
+@keyframes slidein{from{opacity:0;transform:translateY(-20px);}}
+@keyframes fadeout{to{opacity:0;}}
+
+/* Авторизация */
+#auth{position:fixed;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.2),rgba(0,0,0,.5)),radial-gradient(ellipse at center,#6a8a4a 0%,#2a4818 70%,#1a2808 100%);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;z-index:200;padding:20px 16px;text-align:center;overflow-y:auto;}
+#auth h1{margin-top:30px;font-size:clamp(36px,9vw,68px);background:linear-gradient(180deg,#ffe88a 0%,#d4a236 50%,#7a4a10 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 4px 0 #1a0d05;letter-spacing:2px;font-weight:900;font-variant:small-caps;}
+#auth .sub{font-size:clamp(16px,4vw,24px);color:#5cd4d4;letter-spacing:4px;text-transform:uppercase;margin-bottom:30px;text-shadow:0 2px 0 #1a0d05,0 0 8px rgba(92,212,212,.5);font-weight:bold;}
+#auth .pergament{background:linear-gradient(180deg,#8a6a48,#6a4a28);border:6px solid #4a2a08;border-radius:8px;padding:24px 18px 30px;max-width:380px;width:100%;box-shadow:0 12px 32px rgba(0,0,0,.6);position:relative;}
+#auth h3{font-size:16px;color:#e8d9b6;margin-bottom:10px;text-shadow:1px 1px 0 #000;text-align:left;}
+#auth input{font-family:inherit;background:linear-gradient(180deg,#1a3a1a,#0a2a0a);border:3px solid var(--gold);color:#5cff7a;padding:12px 14px;font-size:16px;border-radius:8px;text-align:left;margin-bottom:10px;width:100%;letter-spacing:1px;outline:none;}
+#auth input:focus{border-color:var(--gold-bright);}
+#auth input::placeholder{color:#3a8a3a;}
+#auth .race-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;}
+#auth .race-card{padding:8px 4px;background:linear-gradient(180deg,#2a1f10,#1a0d05);border:2px solid #6a4a20;border-radius:6px;cursor:pointer;}
+#auth .race-card.sel{border-color:var(--gold-bright);background:linear-gradient(180deg,#5a3018,#2a1408);box-shadow:0 0 8px rgba(240,201,88,.5);}
+#auth .race-card .nm{font-size:13px;font-weight:bold;color:var(--gold-bright);}
+#auth .race-card .bonus{font-size:10px;color:#a89070;margin-top:2px;}
+#auth .switch{margin-top:10px;font-size:13px;color:#a89070;}
+#auth .switch a{color:#5cd4d4;text-decoration:underline;cursor:pointer;}
+#auth .err{color:#ff8080;font-size:13px;margin-bottom:8px;min-height:18px;}
+
+@media (max-width:480px){
+  #topbar{font-size:12px;padding:4px 6px;}
+  #topbar .res .ico{font-size:16px;}
+  .tab{font-size:9px;padding:4px 1px;}
+  .tab .glyph{font-size:20px;}
+  .modal h2{font-size:16px;padding:6px 12px;}
+  .modal .body{padding:10px;font-size:14px;}
+  .build-list{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px;}
+  .build-card .glyph{font-size:30px;}
+  .build-card .nm{font-size:11px;}
+  .build-card .cost{font-size:10px;}
+}
+</style>
+</head>
+<body>
+
+<!-- Авторизация -->
+<div id="auth">
+  <h1>Третий Мир</h1>
+  <div class="sub">Эпоха Королей!</div>
+  <div class="pergament">
+    <div id="auth-mode-login">
+      <h3>Имя</h3>
+      <input type="text" id="li-username" placeholder="Ваше имя">
+      <h3>Пароль</h3>
+      <input type="password" id="li-password" placeholder="Пароль">
+      <div class="err" id="li-err"></div>
+      <button class="btn" id="li-btn" style="width:100%;padding:14px;font-size:16px;">ВОЙТИ</button>
+      <div class="switch">Нет аккаунта? <a id="to-reg">Регистрация</a></div>
+    </div>
+    <div id="auth-mode-reg" style="display:none;">
+      <h3>Имя</h3>
+      <input type="text" id="re-username" placeholder="Ваше имя (мин. 3)" maxlength="20">
+      <h3>Пароль</h3>
+      <input type="password" id="re-password" placeholder="Пароль (мин. 4)" maxlength="40">
+      <h3>Раса</h3>
+      <div class="race-pick" id="race-pick"></div>
+      <h3>Имя королевства</h3>
+      <input type="text" id="re-kingdom" placeholder="Название королевства" maxlength="20">
+      <div class="err" id="re-err"></div>
+      <button class="btn" id="re-btn" style="width:100%;padding:14px;font-size:16px;">ОСНОВАТЬ КОРОЛЕВСТВО</button>
+      <div class="switch">Уже есть аккаунт? <a id="to-login">Вход</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- Игра -->
+<div id="app" style="display:none;">
+  <div id="statusbar">
+    <span class="ind" title="Бонус">💡</span>
+    <span class="ind" title="Отчёты" id="ind-reports">📨<span class="badge" id="badge-rep" style="display:none;">0</span></span>
+    <span class="conn off" id="conn">●&nbsp;OFF</span>
+  </div>
+  <div id="topbar"></div>
+  <div id="main">
+    <div id="mapwrap"><div id="map"></div></div>
+    <button id="sideToggle" title="Меню локации">▶</button>
+    <div id="sidePanel">
+      <button class="ip" data-act="profile" title="Профиль">👤</button>
+      <button class="ip" data-act="reports" title="Отчёты">📨</button>
+      <button class="ip" data-act="army" title="Армия">⚔</button>
+      <button class="ip" data-act="logout" title="Выход">🚪</button>
+    </div>
+    <div id="timebar">--:--:--</div>
+  </div>
+  <div id="bottombar">
+    <button class="tab" data-loc="menu"><span class="glyph">📜</span>Меню</button>
+    <button class="tab active" data-loc="castle"><span class="glyph">🏰</span>Замок</button>
+    <button class="tab" data-loc="lands"><span class="glyph">🌳</span>Земли</button>
+    <button class="tab" data-loc="world"><span class="glyph">🌍</span>Мир</button>
+    <button class="tab" data-loc="settings"><span class="glyph">⚙</span></button>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+// ============== КЛИЕНТ ==============
+// Никакой игровой логики. Только: API-запросы, рендер, WebSocket-приём.
+
+const $ = (s,el=document)=>el.querySelector(s);
+const $$ = (s,el=document)=>[...el.querySelectorAll(s)];
+
+// Состояние клиента — приходит с сервера. НЕ модифицируем напрямую.
+let S = null;     // { player, world }
+let LOC = 'castle';
+const viewport = {x:0, y:0, scale:1};
+let ws = null;
+
+// Константы UI (дублируются с сервера для отображения)
+const RES = ['gold','wood','stone','food','iron','people','magic','rare'];
+const RES_LABEL = {gold:'Золото',wood:'Дерево',stone:'Камень',food:'Еда',iron:'Железо',people:'Люди',magic:'Магия',rare:'Реликвия'};
+const RES_GLYPH = {gold:'🪙',wood:'🌲',stone:'⛰',food:'🌾',iron:'🟫',people:'👥',magic:'🧪',rare:'⚪'};
+const RACES = {human:{name:"Люди",bonus:"Железо +20%",glyph:"⚔"},elf:{name:"Эльфы",bonus:"Дерево +20%",glyph:"🏹"},dwarv:{name:"Гномы",bonus:"Камень +20%",glyph:"⛏"}};
+
+// Эти данные сервер шлёт через /api/state? нет, они статичные — кладём здесь
+let META = null;  // { BUILDINGS, LAND_BUILDINGS, UNITS } — загрузим один раз
+
+const CASTLE_R = 4, LANDS_R = 5, WORLD_R = 6;
+
+// ============== API ==============
+
+async function api(path, opts={}) {
+  const res = await fetch(path, {
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    ...opts,
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  let data;
+  try { data = await res.json(); } catch { data = {}; }
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+// ============== АВТОРИЗАЦИЯ ==============
+
+function initAuth() {
+  $('#to-reg').onclick = () => { $('#auth-mode-login').style.display='none'; $('#auth-mode-reg').style.display='block'; };
+  $('#to-login').onclick = () => { $('#auth-mode-reg').style.display='none'; $('#auth-mode-login').style.display='block'; };
+
+  // Раса
+  const rp = $('#race-pick');
+  let selRace = null;
+  rp.innerHTML = Object.entries(RACES).map(([id,r])=>`
+    <div class="race-card" data-race="${id}">
+      <div style="font-size:28px;">${r.glyph}</div>
+      <div class="nm">${r.name}</div>
+      <div class="bonus">${r.bonus}</div>
+    </div>
+  `).join('');
+  rp.onclick = e => {
+    const c = e.target.closest('.race-card'); if (!c) return;
+    $$('.race-card').forEach(x => x.classList.remove('sel'));
+    c.classList.add('sel'); selRace = c.dataset.race;
+  };
+
+  $('#li-btn').onclick = async () => {
+    const username = $('#li-username').value.trim();
+    const password = $('#li-password').value;
+    $('#li-err').textContent = '';
+    if (!username || !password) { $('#li-err').textContent = 'Заполните все поля'; return; }
+    try {
+      await api('/api/login', { method: 'POST', body: { username, password } });
+      await enterGame();
+    } catch (e) { $('#li-err').textContent = e.message; }
+  };
+
+  $('#re-btn').onclick = async () => {
+    const username = $('#re-username').value.trim();
+    const password = $('#re-password').value;
+    const kingdom = $('#re-kingdom').value.trim();
+    $('#re-err').textContent = '';
+    if (!username || !password || !kingdom || !selRace) { $('#re-err').textContent = 'Заполните все поля и выберите расу'; return; }
+    try {
+      await api('/api/register', { method: 'POST', body: { username, password, race: selRace, kingdom } });
+      await enterGame();
+    } catch (e) { $('#re-err').textContent = e.message; }
+  };
+}
+
+// ============== ВХОД В ИГРУ ==============
+
+async function enterGame() {
+  $('#auth').style.display = 'none';
+  $('#app').style.display = 'grid';
+  // Грузим мета-инфу о зданиях/юнитах (один раз)
+  if (!META) META = await api('/api/state').then(s => {
+    // первый /api/state даёт нам игрока и мир. Мета шлём из встроенных констант, см. ниже
+    return STATIC_META;
+  });
+  // Грузим состояние
+  await refreshState();
+  bindUI();
+  connectWS();
+  // Сетевой таймер — на случай если WS оборвался, поллим каждые 5 секунд
+  setInterval(() => {
+    if (!ws || ws.readyState !== 1) refreshState();
+  }, 5000);
+  // UI-таймер для часов и таймеров стройки
+  setInterval(uiTick, 1000);
+}
+
+// Статичные данные о зданиях/юнитах — встроены чтобы клиент рендерил всё локально.
+const STATIC_META = {
+  BUILDINGS: {
+    castle:    {name:"Ратуша",glyph:"🏰",desc:"Главное здание.",unique:true,max:10},
+    storage:   {name:"Склад",glyph:"📦",desc:"Хранит ресурсы.",max:10},
+    market:    {name:"Рынок",glyph:"🏪",desc:"Торговля.",max:10,req:{castle:2}},
+    barracks:  {name:"Казарма",glyph:"🛡",desc:"Лёгкие воины.",max:10,req:{castle:2}},
+    smithy:    {name:"Кузница",glyph:"🔨",desc:"Усиление армии.",max:10,req:{castle:3}},
+    stables:   {name:"Конюшня",glyph:"🐴",desc:"Кавалерия.",max:10,req:{castle:3}},
+    workshop:  {name:"Мастерская",glyph:"⚙",desc:"Прочность зданий.",max:10,req:{castle:3}},
+    university:{name:"Университет",glyph:"📚",desc:"Наука.",max:10,req:{castle:5}},
+    magtower:  {name:"Башня артефактов",glyph:"🗼",desc:"Артефакты.",max:10,req:{castle:5}},
+    magscool:  {name:"Академия магов",glyph:"🧙",desc:"Маги.",max:10,req:{castle:5}},
+    beer:      {name:"Пивоварня",glyph:"🍺",desc:"Напиток.",max:10,req:{castle:3}},
+    tavern:    {name:"Таверна",glyph:"🍷",desc:"Наёмники.",max:10,req:{castle:3}},
+    alchimia:  {name:"Лавка алхимиков",glyph:"⚗",desc:"Зелья.",max:10,req:{castle:4}},
+    secret:    {name:"Тайник",glyph:"🗝",desc:"Прячет ресурсы.",max:10,req:{castle:2}},
+    resident:  {name:"Шпионаж",glyph:"🕵",desc:"Разведка.",max:10,req:{castle:5}},
+    expedition:{name:"Археологи",glyph:"⛏",desc:"Артефакты.",max:10,req:{castle:4}},
+    traveler:  {name:"Дом путешественника",glyph:"🏕",desc:"Новые замки.",max:10,req:{castle:6}},
+    wisdom:    {name:"Дом мудрецов",glyph:"📖",desc:"Учёные.",max:10,req:{castle:3}},
+    wall:      {name:"Стены",glyph:"🏛",desc:"Защита.",max:10,req:{castle:2}},
+    guard:     {name:"Караульная башня",glyph:"🗼",desc:"Обнаружение атак.",max:10,req:{castle:3}},
+    treasury:  {name:"Сокровищница",glyph:"💰",desc:"Хранение золота.",max:10,req:{castle:5}},
+  },
+  LAND_BUILDINGS: {
+    sawmill: {name:"Лесопилка",glyph:"🪓",desc:"Дерево.",max:10,produces:'wood',terrain:'forest'},
+    stone:   {name:"Каменоломня",glyph:"⛰",desc:"Камень.",max:10,produces:'stone',terrain:'stone-deposit'},
+    iron:    {name:"Шахта",glyph:"⛏",desc:"Железо.",max:10,produces:'iron',terrain:'stone-deposit'},
+    farm:    {name:"Ферма",glyph:"🌾",desc:"Еда.",max:10,produces:'food',terrain:'field'},
+    house:   {name:"Хибара",glyph:"🏘",desc:"Население.",max:10,produces:'people',terrain:'deep-grass'},
+  },
+  UNITS: {
+    swordsman:{name:"Мечник",glyph:"⚔",atk:30,def:35,hp:40,speed:18,carry:60,upkeep:2,building:'barracks',reqLvl:1},
+    spearman: {name:"Копейщик",glyph:"🔱",atk:20,def:50,hp:35,speed:22,carry:50,upkeep:2,building:'barracks',reqLvl:1},
+    archer:   {name:"Лучник",glyph:"🏹",atk:45,def:15,hp:25,speed:15,carry:40,upkeep:2,building:'barracks',reqLvl:3},
+    knight:   {name:"Рыцарь",glyph:"🐎",atk:80,def:60,hp:80,speed:8,carry:100,upkeep:5,building:'stables',reqLvl:1},
+    wizard:   {name:"Маг",glyph:"🧙",atk:90,def:20,hp:35,speed:12,carry:30,upkeep:4,building:'magscool',reqLvl:1},
+  },
+};
+const BUILDINGS = STATIC_META.BUILDINGS;
+const LAND_BUILDINGS = STATIC_META.LAND_BUILDINGS;
+const UNITS = STATIC_META.UNITS;
+
+async function refreshState() {
+  try {
+    S = await api('/api/state');
+    renderAll();
+  } catch (e) {
+    toast('Сессия истекла. Войдите снова.', 'err');
+    setTimeout(() => location.reload(), 1500);
+  }
+}
+
+// ============== WEBSOCKET ==============
+
+function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(`${proto}//${location.host}/`);
+  ws.onopen = () => { setConn(true); };
+  ws.onclose = () => { setConn(false); setTimeout(connectWS, 3000); };
+  ws.onerror = () => {};
+  ws.onmessage = ev => {
+    let msg;
+    try { msg = JSON.parse(ev.data); } catch { return; }
+    if (msg.type === 'state') {
+      S.player = msg.player;
+      renderTopbar(); renderMap(); updateReportsBadge();
+    } else if (msg.type === 'reports') {
+      for (const r of msg.items) {
+        toast(r.txt, r.kind === 'battle-loss' ? 'err' : '');
+      }
+      updateReportsBadge();
+    }
+  };
+}
+function setConn(ok) {
+  const e = $('#conn');
+  e.className = 'conn ' + (ok ? 'ok' : 'off');
+  e.textContent = ok ? '● ON' : '● OFF';
+}
+
+// ============== РЕНДЕР ==============
+
+function fmtNum(n) {
+  n = Math.floor(n);
+  if (n >= 1e6) return (n/1e6).toFixed(1)+'M';
+  if (n >= 1e4) return (n/1e3).toFixed(1)+'k';
+  return n.toString();
+}
+function fmtTime(sec) {
+  sec = Math.max(0, Math.ceil(sec));
+  const h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = sec%60;
+  if (h) return `${h}ч ${m}м`;
+  if (m) return `${m}м ${s}с`;
+  return `${s}с`;
+}
+function fmtClock() { return new Date().toTimeString().slice(0,8); }
+
+function renderTopbar() {
+  if (!S?.player) return;
+  const p = S.player;
+  const tb = $('#topbar');
+  tb.innerHTML = RES.map(r => {
+    const v = p.res[r] || 0;
+    const mx = p.resMax[r] || 0;
+    const cls = v >= mx ? 'full' : (v < mx*0.1 ? 'low' : '');
+    return `<div class="res ${cls}" title="${RES_LABEL[r]}: ${Math.floor(v)}/${mx}">
+      <span class="ico">${RES_GLYPH[r]}</span><span class="v">${fmtNum(v)}</span>
+    </div>`;
+  }).join('');
+}
+
+function hexToPixel(q, r, size) {
+  return { x: size * 3/2 * q, y: size * Math.sqrt(3) * (r + q/2) };
+}
+function hexDistC(a, b) {
+  return (Math.abs(a.q-b.q) + Math.abs(a.q+a.r - b.q-b.r) + Math.abs(a.r-b.r)) / 2;
+}
+
+function getCells() {
+  if (!S?.player) return [];
+  if (LOC === 'castle') return S.player.castle;
+  if (LOC === 'lands')  return S.player.lands;
+  return S.world;
+}
+function getR() {
+  return LOC === 'castle' ? CASTLE_R : LOC === 'lands' ? LANDS_R : WORLD_R;
+}
+function hexSize() {
+  const w = $('#main').clientWidth, h = $('#main').clientHeight;
+  const R = getR();
+  const margin = 40;
+  const fitW = (w - margin) / ((2*R+1) * 1.5);
+  const fitH = (h - margin) / ((2*R+1) * Math.sqrt(3));
+  return Math.max(28, Math.min(80, Math.min(fitW, fitH)));
+}
+
+function renderMap() {
+  if (!S?.player) return;
+  const main = $('#main');
+  main.classList.remove('loc-castle','loc-lands','loc-world');
+  main.classList.add('loc-' + LOC);
+
+  const map = $('#map');
+  map.innerHTML = '';
+  const cells = getCells();
+  const size = hexSize();
+  const R = getR();
+  const mw = (2*R+1) * size * 1.5;
+  const mh = (2*R+1) * size * Math.sqrt(3);
+  map.style.width = mw + 'px'; map.style.height = mh + 'px';
+
+  for (const c of cells) {
+    const {x, y} = hexToPixel(c.q, c.r, size);
+    const cx = mw/2 + x, cy = mh/2 + y;
+    const w = size*2, h = size*Math.sqrt(3);
+
+    const el = document.createElement('div');
+    let cls = 'hex ' + (c.type || 'empty');
+    // если мой замок в мире — отметить
+    if (LOC === 'world' && c.type === 'player' && c.player === S.player.username) cls += ' you';
+    el.className = cls;
+    el.style.left = (cx - w/2) + 'px';
+    el.style.top  = (cy - h/2) + 'px';
+    el.style.width = w + 'px'; el.style.height = h + 'px';
+    el.dataset.q = c.q; el.dataset.r = c.r;
+
+    const points = [];
+    for (let i = 0; i < 6; i++) {
+      const a = Math.PI/3 * i;
+      const px = w/2 + (w/2-1) * Math.cos(a);
+      const py = h/2 + (h/2-1) * Math.sin(a);
+      points.push(`${px.toFixed(1)},${py.toFixed(1)}`);
+    }
+    el.innerHTML = `<svg viewBox="0 0 ${w} ${h}"><polygon class="body" points="${points.join(' ')}"/></svg>`;
+
+    const job = (S.player.queue || []).find(j => j.loc === LOC && j.q === c.q && j.r === c.r);
+    if (job) el.classList.add('is-building');
+
+    if (LOC === 'world') {
+      let mark = '', label = '';
+      if (c.type === 'player') {
+        mark = c.player === S.player.username ? '🏰' : '🏯';
+        label = c.player;
+      } else if (c.type === 'bandit') { mark = '🐺'; label = 'Анархисты'; }
+      else if (c.type === 'oasis')  { mark = RES_GLYPH[c.resource] || '🌟'; label = 'Оазис'; }
+      if (mark) {
+        const content = document.createElement('div');
+        content.className = 'content';
+        content.innerHTML = `<div class="building" style="font-size:${size*0.7}px;">${mark}</div>`;
+        el.appendChild(content);
+        const lab = document.createElement('div'); lab.className='label'; lab.textContent=label;
+        el.appendChild(lab);
+      }
+    } else if (c.bldId) {
+      const def = BUILDINGS[c.bldId] || LAND_BUILDINGS[c.bldId];
+      const content = document.createElement('div');
+      content.className = 'content';
+      content.innerHTML = `<div class="building" style="font-size:${size*0.85}px;">${def.glyph}</div>`;
+      el.appendChild(content);
+      const lvl = document.createElement('div'); lvl.className='lvl'; lvl.textContent=c.level;
+      el.appendChild(lvl);
+    } else if (c.type === 'forest' || c.type === 'stone-deposit') {
+      const ico = document.createElement('div');
+      ico.className = 'terrain-icon';
+      ico.style.fontSize = (size*0.6) + 'px';
+      ico.textContent = c.type === 'forest' ? '🌳' : '🪨';
+      el.appendChild(ico);
+    }
+
+    el.addEventListener('click', onHexClick);
+    map.appendChild(el);
+  }
+  centerMap();
+}
+
+function centerMap() {
+  const main = $('#main');
+  const map = $('#map');
+  const w = main.clientWidth, h = main.clientHeight;
+  const mw = parseFloat(map.style.width), mh = parseFloat(map.style.height);
+  viewport.x = (w - mw)/2; viewport.y = (h - mh)/2;
+  applyViewport();
+}
+function applyViewport() {
+  $('#map').style.transform = `translate(${viewport.x}px,${viewport.y}px) scale(${viewport.scale})`;
+}
+
+function renderAll() {
+  renderTopbar();
+  renderMap();
+  updateReportsBadge();
+}
+
+function uiTick() {
+  $('#timebar').textContent = fmtClock();
+  $$('[data-job-timer]').forEach(el => {
+    const end = +el.dataset.jobTimer;
+    const sec = (end - Date.now()) / 1000;
+    if (sec <= 0) { el.textContent = '✓ Готово'; return; }
+    el.textContent = '⌛ ' + fmtTime(sec);
+  });
+  // Бабл с очередью
+  const oldBubble = $('#queue-bubble');
+  const queueLen = (S?.player?.queue || []).filter(j => j.loc === LOC).length;
+  if (queueLen > 0 && LOC !== 'world') {
+    const job = S.player.queue.find(j => j.loc === LOC);
+    if (job) {
+      const size = hexSize(); const R = getR();
+      const mw = (2*R+1) * size * 1.5, mh = (2*R+1) * size * Math.sqrt(3);
+      const {x,y} = hexToPixel(job.q, job.r, size);
+      let bubble = oldBubble;
+      if (!bubble) {
+        bubble = document.createElement('div');
+        bubble.id = 'queue-bubble'; bubble.className = 'queue-bubble';
+        $('#map').appendChild(bubble);
+      }
+      bubble.textContent = queueLen;
+      bubble.style.left = (mw/2 + x - 18) + 'px';
+      bubble.style.top  = (mh/2 + y - 18) + 'px';
+    }
+  } else if (oldBubble) oldBubble.remove();
+}
+
+function updateReportsBadge() {
+  const b = $('#badge-rep');
+  if (!b || !S?.player) return;
+  const unread = (S.player.reports || []).length;
+  if (unread > 0) { b.style.display = 'inline-block'; b.textContent = unread > 99 ? '99+' : unread; }
+  else b.style.display = 'none';
+}
+
+// ============== КЛИКИ ==============
+
+let dragging = false;
+function onHexClick(e) {
+  if ($('#mapwrap').dataset.dragged === '1') return;
+  const el = e.currentTarget;
+  const q = +el.dataset.q, r = +el.dataset.r;
+  const cells = getCells();
+  const cell = cells.find(c => c.q === q && c.r === r);
+  if (!cell) return;
+
+  if (LOC === 'world') return showWorldCellModal(cell);
+
+  const job = (S.player.queue || []).find(j => j.loc === LOC && j.q === q && j.r === r);
+  if (job) return showJobModal(job);
+
+  if (cell.bldId) return showBuildingModal(cell);
+  if (cell.type === 'water') { toast('На воде нельзя строить', 'err'); return; }
+  showBuildPicker(cell);
+}
+
+// ============== МОДАЛКИ ==============
+
+function modal({title, body, actions=[]}) {
+  const bg = document.createElement('div');
+  bg.className = 'modal-bg';
+  const m = document.createElement('div');
+  m.className = 'modal';
+  m.innerHTML = `<h2><span>${title}</span><button class="close">✕</button></h2><div class="body"></div>`;
+  const bodyEl = m.querySelector('.body');
+  if (body instanceof Array) body.forEach(x => bodyEl.appendChild(x));
+  else bodyEl.appendChild(body);
+  if (actions.length) {
+    const a = document.createElement('div'); a.className = 'actions';
+    for (const act of actions) {
+      const btn = document.createElement('button');
+      btn.className = 'btn ' + (act.kind || '');
+      btn.textContent = act.label;
+      if (act.disabled) btn.disabled = true;
+      btn.onclick = async () => {
+        if (act.handler) await act.handler(bg);
+        if (act.close !== false) bg.remove();
+      };
+      a.appendChild(btn);
+    }
+    m.appendChild(a);
+  }
+  bg.appendChild(m);
+  m.querySelector('.close').onclick = () => bg.remove();
+  bg.addEventListener('click', e => { if (e.target === bg) bg.remove(); });
+  document.body.appendChild(bg);
+  return bg;
+}
+
+function toast(msg, kind='') {
+  const el = document.createElement('div');
+  el.className = 'toast' + (kind === 'err' ? ' err' : '');
+  el.textContent = msg;
+  $('#toasts').appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// Стоимость считаем по таблицам сервера (они идентичны)
+function nextCostUI(bldId, lvl) {
+  const def = BUILDINGS[bldId] || LAND_BUILDINGS[bldId];
+  const mul = Math.pow(1.6, lvl);
+  // Восстановим базовую цену из server-side fixed таблицы — мы не храним cost клиентом полностью
+  // Поэтому отображаем "примерно"; точная цена будет в ответе сервера если он отклонит.
+  // Для отображения — используем "?" если нет данных
+  return { _mul: mul };
+}
+
+function costFromServer(bldId, currentLvl) {
+  // вместо локального расчёта запрашиваем "preview" у сервера? Слишком жадно.
+  // Дублируем формулу с сервера здесь:
+  const COSTS_BASE = {
+    castle:{wood:200,stone:200,iron:50,food:0}, storage:{wood:80,stone:120,iron:0,food:0},
+    market:{wood:120,stone:60,iron:0,food:0}, barracks:{wood:80,stone:120,iron:60,food:0},
+    smithy:{wood:60,stone:120,iron:80,food:0}, stables:{wood:140,stone:80,iron:60,food:40},
+    workshop:{wood:80,stone:160,iron:40,food:0}, university:{wood:200,stone:200,iron:100,food:0},
+    magtower:{wood:150,stone:300,iron:100,food:0}, magscool:{wood:300,stone:200,iron:100,food:0},
+    beer:{wood:100,stone:60,iron:0,food:30}, tavern:{wood:80,stone:60,iron:20,food:60},
+    alchimia:{wood:60,stone:120,iron:80,food:0}, secret:{wood:120,stone:60,iron:30,food:0},
+    resident:{wood:100,stone:100,iron:50,food:0}, expedition:{wood:160,stone:80,iron:0,food:0},
+    traveler:{wood:200,stone:200,iron:100,food:50}, wisdom:{wood:80,stone:60,iron:30,food:0},
+    wall:{wood:60,stone:200,iron:40,food:0}, guard:{wood:120,stone:160,iron:60,food:0},
+    treasury:{wood:100,stone:200,iron:80,food:0},
+    sawmill:{wood:40,stone:60,iron:10,food:0}, stone:{wood:80,stone:30,iron:10,food:0},
+    iron:{wood:80,stone:80,iron:0,food:0}, farm:{wood:60,stone:30,iron:0,food:0},
+    house:{wood:80,stone:40,iron:0,food:20},
+  };
+  const TIMES_BASE = {
+    castle:120,storage:60,market:90,barracks:120,smithy:120,stables:160,workshop:120,
+    university:300,magtower:300,magscool:360,beer:120,tavern:90,alchimia:180,secret:90,
+    resident:180,expedition:200,traveler:240,wisdom:120,wall:150,guard:200,treasury:180,
+    sawmill:60,stone:60,iron:80,farm:50,house:70,
+  };
+  const base = COSTS_BASE[bldId] || {wood:0,stone:0,iron:0,food:0};
+  const mul = Math.pow(1.6, currentLvl);
+  return {
+    cost: {
+      wood:  Math.round((base.wood ||0)*mul),
+      stone: Math.round((base.stone||0)*mul),
+      iron:  Math.round((base.iron ||0)*mul),
+      food:  Math.round((base.food ||0)*mul),
+    },
+    time: Math.max(5, Math.round((TIMES_BASE[bldId]||60) * Math.pow(1.4, currentLvl) * Math.pow(0.92, getCastleLevelUI()-1))),
+  };
+}
+
+function getCastleLevelUI() {
+  const c = (S.player.castle || []).find(x => x.bldId === 'castle');
+  return c ? c.level : 1;
+}
+function reqMetUI(bldId) {
+  const def = BUILDINGS[bldId];
+  if (!def?.req) return true;
+  for (const k in def.req) {
+    let lvl = 0;
+    for (const c of S.player.castle) if (c.bldId === k) lvl = Math.max(lvl, c.level);
+    if (lvl < def.req[k]) return false;
+  }
+  return true;
+}
+function hasUniqueUI(bldId) {
+  if (!BUILDINGS[bldId]?.unique) return false;
+  return S.player.castle.some(c => c.bldId === bldId);
+}
+function canAffordUI(cost) {
+  for (const k in cost) if ((S.player.res[k]||0) < cost[k]) return false;
+  return true;
+}
+
+function costRow(cost) {
+  const parts = [];
+  for (const k of ['wood','stone','iron','food']) {
+    if (!cost[k]) continue;
+    const have = S.player.res[k] || 0;
+    const ok = have >= cost[k];
+    parts.push(`<span class="c ${ok?'':'bad'}">${RES_GLYPH[k]} ${fmtNum(cost[k])}</span>`);
+  }
+  return parts.join(' ');
+}
+
+function terrainName(t) {
+  return {'castle-grass':'трава замка','deep-grass':'густая трава','forest':'ягодный лес','stone-deposit':'каменистая местность','field':'поле','water':'вода'}[t] || t;
+}
+function reqText(req) { return Object.entries(req).map(([k,v]) => `${BUILDINGS[k]?.name||k} ур.${v}`).join(', '); }
+
+function showBuildPicker(cell) {
+  const isCastle = LOC === 'castle';
+  const defs = isCastle ? BUILDINGS : LAND_BUILDINGS;
+  const cards = document.createElement('div');
+  cards.className = 'build-list';
+  let count = 0;
+  for (const id in defs) {
+    const def = defs[id];
+    if (isCastle && def.unique && hasUniqueUI(id)) continue;
+    if (!isCastle && def.terrain && def.terrain !== cell.type) continue;
+    const reqOk = isCastle ? reqMetUI(id) : true;
+    const { cost, time } = costFromServer(id, 0);
+    const ok = canAffordUI(cost) && reqOk;
+    const card = document.createElement('div');
+    card.className = 'build-card' + (ok ? '' : ' disabled');
+    card.innerHTML = `
+      <div class="glyph">${def.glyph}</div>
+      <div class="nm">${def.name}</div>
+      <div class="cost">${costRow(cost)}</div>
+      <div class="cost" style="color:#a0a0c0;margin-top:2px;">⌛ ${fmtTime(time)}</div>
+      ${!reqOk ? `<div class="cost bad" style="margin-top:3px;">🔒 ${reqText(def.req)}</div>` : ''}
+    `;
+    card.onclick = async () => {
+      if (!ok) { toast(reqOk ? 'Не хватает ресурсов' : 'Требования не выполнены', 'err'); return; }
+      try {
+        await api('/api/build', { method:'POST', body:{ loc: LOC, q: cell.q, r: cell.r, bldId: id } });
+        toast(`Начато: «${def.name}»`);
+        await refreshState();
+      } catch (e) { toast(e.message, 'err'); }
+      bg.remove();
+    };
+    cards.appendChild(card);
+    count++;
+  }
+  if (!count) cards.innerHTML = '<p style="grid-column:1/-1;text-align:center;padding:20px;color:#a89070;">Нет доступных зданий</p>';
+
+  const desc = document.createElement('p');
+  desc.style.cssText = 'font-size:13px;color:#a89070;margin-bottom:10px;text-align:center;';
+  desc.innerHTML = `Клетка <b>(${cell.q},${cell.r})</b> · биом: <b>${terrainName(cell.type)}</b>`;
+
+  const bg = modal({ title: isCastle ? 'Постройка в замке' : 'Постройка на землях', body: [desc, cards] });
+}
+
+function showBuildingModal(cell) {
+  const def = BUILDINGS[cell.bldId] || LAND_BUILDINGS[cell.bldId];
+  const isLand = !!LAND_BUILDINGS[cell.bldId];
+  const body = document.createElement('div');
+  body.innerHTML = `
+    <div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:12px;">
+      <div style="font-size:64px;line-height:1;filter:drop-shadow(0 3px 0 rgba(0,0,0,.4));">${def.glyph}</div>
+      <div style="flex:1;">
+        <div style="font-size:20px;font-weight:bold;color:var(--gold-bright);text-shadow:1px 1px 0 #000;">${def.name}</div>
+        <div style="color:var(--gold);font-size:14px;margin-top:2px;">Уровень ${cell.level} / ${def.max||10}</div>
+        <div style="font-size:13px;color:#c8b48a;margin-top:6px;font-style:italic;">${def.desc}</div>
+      </div>
+    </div>`;
+  const actions = [];
+  if (cell.level < (def.max||10)) {
+    const { cost, time } = costFromServer(cell.bldId, cell.level);
+    const ok = canAffordUI(cost);
+    const upg = document.createElement('div');
+    upg.style.cssText = 'background:rgba(0,0,0,.3);border:1px dashed var(--gold-dark);padding:10px;border-radius:4px;margin-top:10px;';
+    upg.innerHTML = `<div style="font-weight:bold;color:var(--gold-bright);margin-bottom:6px;">Улучшение до ур. ${cell.level+1}</div>
+      <div style="margin-bottom:4px;">${costRow(cost)}</div>
+      <div style="color:var(--gold);">⌛ ${fmtTime(time)}</div>`;
+    body.appendChild(upg);
+    actions.push({ label:'Улучшить', disabled:!ok, handler: async () => {
+      try {
+        await api('/api/build', { method:'POST', body:{ loc: LOC, q: cell.q, r: cell.r, bldId: cell.bldId } });
+        toast('Начато улучшение');
+        await refreshState();
+      } catch (e) { toast(e.message, 'err'); }
+    }});
+  }
+  // Тренировка
+  const trainables = Object.entries(UNITS).filter(([uid,u]) => u.building === cell.bldId && u.reqLvl <= cell.level);
+  if (trainables.length) {
+    actions.push({ label: `Тренировать (${trainables.length})`, kind:'warn', handler: () => { showTrainModal(cell); }, close: true });
+  }
+  if (cell.bldId !== 'castle') {
+    actions.push({ label:'Снести', kind:'danger', handler: async () => {
+      if (!confirm('Снести «'+def.name+'»? Ресурсы НЕ возвращаются.')) return;
+      try { await api('/api/demolish', { method:'POST', body:{ loc: LOC, q: cell.q, r: cell.r } }); toast('Снесено'); await refreshState(); }
+      catch (e) { toast(e.message, 'err'); }
+    }});
+  }
+  modal({ title:def.name, body, actions });
+}
+
+function showTrainModal(cell) {
+  const def = BUILDINGS[cell.bldId];
+  const available = Object.entries(UNITS).filter(([uid,u]) => u.building === cell.bldId && u.reqLvl <= cell.level);
+  // Восстановим cost (тоже базовые)
+  const UNIT_COSTS = {
+    swordsman:{wood:50,stone:0,iron:80,food:30,people:1,trainTime:60},
+    spearman:{wood:80,stone:0,iron:30,food:30,people:1,trainTime:50},
+    archer:{wood:80,stone:0,iron:20,food:30,people:1,trainTime:80},
+    knight:{wood:60,stone:0,iron:140,food:80,people:1,trainTime:200},
+    wizard:{wood:30,stone:0,iron:30,food:60,people:1,trainTime:240},
+  };
+  const body = document.createElement('div');
+  body.innerHTML = `<p style="text-align:center;color:#a89070;margin-bottom:10px;">${def.name} ур. ${cell.level} · слотов: <b>${4 - S.player.trainQueue.length}/4</b></p>`;
+  const list = document.createElement('div');
+  list.style.cssText='display:flex;flex-direction:column;gap:8px;';
+  for (const [uid, u] of available) {
+    const have = S.player.army[uid] || 0;
+    const inQueue = S.player.trainQueue.filter(j => j.uid === uid).reduce((a,b)=>a+b.count,0);
+    const C = UNIT_COSTS[uid];
+    const card = document.createElement('div');
+    card.style.cssText='background:rgba(0,0,0,.3);border:1px solid var(--gold-dark);border-radius:4px;padding:10px;';
+    card.innerHTML = `
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:6px;">
+        <div style="font-size:36px;">${u.glyph}</div>
+        <div style="flex:1;">
+          <div style="font-weight:bold;color:var(--gold-bright);">${u.name}</div>
+          <div style="font-size:12px;color:#c8b48a;">⚔${u.atk} 🛡${u.def} ❤${u.hp} 🏃${u.speed}с/гекс</div>
+          <div style="font-size:11px;color:#a89070;">В замке: <b>${have}</b>${inQueue?` · в очереди: ${inQueue}`:''}</div>
+        </div>
+      </div>
+      <div style="font-size:12px;margin-bottom:6px;">Цена: ${costRow(C)} · ${RES_GLYPH.people}${C.people} · ⌛ ${fmtTime(C.trainTime)}</div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <input type="number" class="train-cnt" data-uid="${uid}" value="1" min="1" max="999"
+          style="width:70px;padding:6px;background:#1a3a1a;border:2px solid var(--gold);color:#5cff7a;border-radius:4px;font-family:inherit;font-size:14px;text-align:center;">
+        <button class="btn train-btn" data-uid="${uid}" style="flex:1;padding:8px;font-size:13px;min-width:auto;">Нанять</button>
+      </div>`;
+    list.appendChild(card);
+  }
+  body.appendChild(list);
+  const bg = modal({ title:`${def.glyph} ${def.name}`, body, actions:[] });
+
+  bg.querySelectorAll('.train-btn').forEach(btn => {
+    btn.onclick = async () => {
+      const uid = btn.dataset.uid;
+      const inp = bg.querySelector(`.train-cnt[data-uid="${uid}"]`);
+      const count = Math.max(1, parseInt(inp.value)||1);
+      try {
+        const res = await api('/api/train', { method:'POST', body:{ bldQ: cell.q, bldR: cell.r, uid, count } });
+        toast(`Найм начат: ${res.count}× ${UNITS[uid].name}`);
+        bg.remove();
+        await refreshState();
+      } catch (e) { toast(e.message, 'err'); }
+    };
+  });
+}
+
+function showJobModal(job) {
+  const def = BUILDINGS[job.bldId] || LAND_BUILDINGS[job.bldId];
+  const remaining = (job.end - Date.now()) / 1000;
+  const total = (job.end - job.start) / 1000;
+  const pct = Math.min(100, Math.max(0, ((total-remaining)/total)*100));
+  const body = document.createElement('div');
+  body.innerHTML = `
+    <div style="display:flex;gap:14px;align-items:center;margin-bottom:14px;">
+      <div style="font-size:54px;">${def.glyph}</div>
+      <div>
+        <div style="font-size:18px;font-weight:bold;color:var(--gold-bright);">${def.name} → ур. ${job.toLvl}</div>
+        <div style="color:var(--gold);font-family:monospace;" data-job-timer="${job.end}">⌛ ${fmtTime(remaining)}</div>
+      </div>
+    </div>
+    <div class="progress"><div style="width:${pct}%"></div></div>`;
+  modal({ title:'Идёт строительство', body, actions:[
+    { label:'Ускорить ×2 (за 🪙)', kind:'warn', disabled: remaining < 5, handler: async () => {
+      const idx = S.player.queue.indexOf(job);
+      try { const res = await api('/api/speed-build', { method:'POST', body:{ jobIndex: idx } });
+        toast(`Ускорено за ${res.cost} 🪙`); await refreshState();
+      } catch (e) { toast(e.message, 'err'); }
+    }}
+  ]});
+}
+
+function totalArmy() { return Object.values(S.player.army || {}).reduce((a,b) => a + (+b||0), 0); }
+
+function showWorldCellModal(c) {
+  const body = document.createElement('div');
+  let title='', html='';
+  const actions = [];
+  if (c.type === 'player') {
+    if (c.player === S.player.username) {
+      title = `Ваш замок: ${S.player.kingdom}`;
+      html = `<p>Это ваш родной замок.</p>
+              <p>Раса: <b>${RACES[c.race]?.name||'?'}</b> ${RACES[c.race]?.glyph||''} · Уровень: <b>${c.lvl}</b></p>
+              <p>Координаты: <b>${c.q}, ${c.r}</b></p>
+              <p style="color:var(--gold-bright);">Войско: <b>${totalArmy()}</b> воинов</p>`;
+      actions.push({label:'Армия', kind:'warn', handler: showArmyModal, close: true});
+    } else {
+      title = `Замок: ${c.player}`;
+      html = `<p>Здесь правит другой король.</p>
+              <p>Раса: <b>${RACES[c.race]?.name||'?'}</b> · Уровень: <b>${c.lvl}</b></p>
+              <p>Координаты: <b>${c.q}, ${c.r}</b></p>
+              <p style="color:var(--gold);">Сила обороны: ~${(c.lvl||1)*200}</p>`;
+      if (totalArmy() > 0) actions.push({label:'⚔ Атаковать', kind:'danger', handler: () => showAttackModal(c), close: true});
+      else actions.push({label:'Нет войск', disabled:true, handler:()=>{}});
+    }
+  } else if (c.type === 'bandit') {
+    title = 'Лагерь анархистов';
+    html = `<p>Сила гарнизона: <b style="color:var(--gold);">${c.power}</b></p>
+            <p>Награда: золото и ресурсы</p>`;
+    if (totalArmy() > 0) actions.push({label:'⚔ Атаковать', kind:'danger', handler: () => showAttackModal(c), close: true});
+    else actions.push({label:'Нет войск', disabled:true, handler:()=>{}});
+  } else if (c.type === 'oasis') {
+    title = `Оазис ${RES_LABEL[c.resource]}`;
+    html = `<p>Богатые залежи ресурса <b>${RES_LABEL[c.resource]}</b> ${RES_GLYPH[c.resource]}.</p>
+            <p>Захват даст бонус +500 к ресурсу.</p>
+            <p style="color:var(--gold);">Защита: ~30 силы</p>`;
+    if (totalArmy() > 0) actions.push({label:'⚔ Захватить', kind:'warn', handler: () => showAttackModal(c), close: true});
+    else actions.push({label:'Нет войск', disabled:true, handler:()=>{}});
+  } else {
+    title = 'Свободные земли';
+    html = `<p>Здесь можно основать новый замок (требуется Дом путешественника).</p>`;
+  }
+  body.innerHTML = html;
+  modal({ title, body, actions });
+}
+
+function showArmyModal() {
+  const body = document.createElement('div');
+  if (totalArmy() === 0) {
+    body.innerHTML = '<p style="text-align:center;color:#a89070;font-style:italic;padding:20px;">В замке нет войск.<br>Постройте казарму чтобы тренировать воинов.</p>';
+  } else {
+    let html = '<div style="display:flex;flex-direction:column;gap:6px;">';
+    for (const uid in S.player.army) {
+      const n = S.player.army[uid]; if (!n) continue;
+      const u = UNITS[uid];
+      html += `<div style="display:flex;gap:10px;align-items:center;background:rgba(0,0,0,.3);padding:8px;border:1px solid var(--gold-dark);border-radius:4px;">
+        <div style="font-size:32px;">${u.glyph}</div>
+        <div style="flex:1;">
+          <div style="font-weight:bold;color:var(--gold-bright);">${u.name} <span style="color:#fff;">×${n}</span></div>
+          <div style="font-size:12px;color:#c8b48a;">Сила атаки: ${n * u.atk}</div>
+        </div>
+      </div>`;
+    }
+    html += '</div>';
+    if (S.player.marches.length) {
+      html += '<h3 style="color:var(--gold-bright);margin-top:14px;">Активные походы:</h3>';
+      for (const m of S.player.marches) {
+        const eta = m.phase === 'going' ? m.arriveAt : m.returnAt;
+        const cnt = Object.values(m.units).reduce((a,b)=>a+b,0);
+        html += `<div style="background:rgba(0,0,0,.3);padding:6px;border-radius:4px;margin-bottom:4px;font-size:13px;">
+          ${m.phase === 'going' ? '→' : '←'} (${m.target.q}, ${m.target.r}) · ${cnt} воинов · <span data-job-timer="${eta}">⌛ ${fmtTime((eta-Date.now())/1000)}</span>
+        </div>`;
+      }
+    }
+    if (S.player.trainQueue.length) {
+      html += '<h3 style="color:var(--gold-bright);margin-top:14px;">В тренировке:</h3>';
+      for (const j of S.player.trainQueue) {
+        const u = UNITS[j.uid];
+        html += `<div style="background:rgba(0,0,0,.3);padding:6px;border-radius:4px;margin-bottom:4px;font-size:13px;">
+          ${u.glyph} ${u.name} ×${j.count} · до следующего: <span data-job-timer="${j.nextDone}">⌛ ${fmtTime((j.nextDone-Date.now())/1000)}</span>
+        </div>`;
+      }
+    }
+    body.innerHTML = html;
+  }
+  modal({ title:'⚔ Армия', body });
+}
+
+function showAttackModal(target) {
+  const body = document.createElement('div');
+  const targetName = target.type === 'bandit' ? 'Анархистов'
+                  : target.type === 'oasis' ? `Оазис ${RES_LABEL[target.resource]}`
+                  : target.type === 'player' ? target.player : '?';
+  const targetPower = target.type === 'bandit' ? (target.power||100)
+                    : target.type === 'oasis' ? 30
+                    : target.type === 'player' ? (target.lvl||1)*200 : 0;
+  body.innerHTML = `<p style="text-align:center;margin-bottom:10px;">Цель: <b style="color:var(--gold-bright);">${targetName}</b><br>Сила обороны: <b>${targetPower}</b></p>`;
+  const sumDiv = document.createElement('div');
+  sumDiv.style.cssText = 'background:rgba(0,0,0,.4);padding:8px;border:1px solid var(--gold);border-radius:4px;margin-bottom:10px;text-align:center;';
+  body.appendChild(sumDiv);
+  const list = document.createElement('div');
+  list.style.cssText = 'display:flex;flex-direction:column;gap:6px;';
+  body.appendChild(list);
+
+  const selection = {};
+  function refresh() {
+    let pow = 0, cnt = 0, slowest = 0;
+    for (const uid in selection) {
+      const n = selection[uid]; const u = UNITS[uid];
+      pow += n * u.atk; cnt += n; slowest = Math.max(slowest, u.speed);
+    }
+    const myPos = S.player.worldPos || {q:0,r:0};
+    const dist = Math.max(1, hexDistC(myPos, target));
+    const travelSec = slowest * dist;
+    let outcome = '?';
+    if (pow >= targetPower * 1.5) outcome = '<span style="color:#5cff7a;">Лёгкая победа</span>';
+    else if (pow >= targetPower * 1.0) outcome = '<span style="color:#ffd44a;">Победа с потерями</span>';
+    else if (pow >= targetPower * 0.6) outcome = '<span style="color:#ff8a4a;">Тяжёлый бой</span>';
+    else outcome = '<span style="color:#ff5a5a;">Разгром</span>';
+    sumDiv.innerHTML = `Войск: <b>${cnt}</b> · Сила: <b>${pow}</b> · ${outcome}<br>В одну сторону: <b>${fmtTime(travelSec)}</b>`;
+    bg.querySelector('.atk-go').disabled = cnt === 0;
+  }
+  for (const uid in S.player.army) {
+    const have = S.player.army[uid]; if (!have) continue;
+    const u = UNITS[uid];
+    const row = document.createElement('div');
+    row.style.cssText = 'background:rgba(0,0,0,.3);padding:8px;border:1px solid var(--gold-dark);border-radius:4px;display:flex;gap:10px;align-items:center;';
+    row.innerHTML = `
+      <div style="font-size:28px;">${u.glyph}</div>
+      <div style="flex:1;"><div style="font-weight:bold;color:var(--gold-bright);font-size:14px;">${u.name}</div>
+        <div style="font-size:11px;color:#a89070;">${have} в замке · ⚔${u.atk} 🛡${u.def}</div></div>
+      <input type="number" class="atk-cnt" data-uid="${uid}" value="0" min="0" max="${have}"
+        style="width:70px;padding:6px;background:#1a3a1a;border:2px solid var(--gold);color:#5cff7a;border-radius:4px;font-family:inherit;font-size:14px;text-align:center;">
+      <button class="btn secondary atk-all" data-uid="${uid}" style="padding:4px 8px;font-size:11px;min-width:auto;">Все</button>`;
+    list.appendChild(row);
+  }
+  const bg = modal({ title:'⚔ Подготовка похода', body, actions:[
+    { label:'Отправить', kind:'danger', handler: async () => {
+      const cnt = Object.values(selection).reduce((a,b)=>a+b,0);
+      if (cnt === 0) { toast('Выберите войска', 'err'); return; }
+      try {
+        await api('/api/attack', { method:'POST', body:{ targetQ: target.q, targetR: target.r, units: selection } });
+        toast(`Отправлено ${cnt} воинов!`);
+        await refreshState();
+      } catch (e) { toast(e.message, 'err'); }
+    }, close: true},
+  ]});
+  // Помечаем кнопку класс
+  bg.querySelector('.actions .btn.danger').classList.add('atk-go');
+  refresh();
+  bg.querySelectorAll('.atk-cnt').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const uid = inp.dataset.uid;
+      const v = Math.max(0, Math.min(S.player.army[uid]||0, parseInt(inp.value)||0));
+      inp.value = v; selection[uid] = v; refresh();
+    });
+  });
+  bg.querySelectorAll('.atk-all').forEach(btn => {
+    btn.onclick = () => {
+      const uid = btn.dataset.uid;
+      const inp = bg.querySelector(`.atk-cnt[data-uid="${uid}"]`);
+      inp.value = S.player.army[uid] || 0;
+      inp.dispatchEvent(new Event('input'));
+    };
+  });
+}
+
+function showReportsModal() {
+  const body = document.createElement('div');
+  const reps = (S.player.reports || []).slice().reverse();
+  if (!reps.length) body.innerHTML = '<p style="text-align:center;color:#a89070;font-style:italic;">Сообщений нет</p>';
+  else body.innerHTML = '<div style="max-height:400px;overflow-y:auto;">' + reps.map(r => {
+    const t = new Date(r.t).toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit' });
+    return `<div style="padding:8px;border-bottom:1px dashed var(--gold-dark);">
+      <span style="color:var(--gold);font-family:monospace;font-size:12px;">[${t}]</span> ${r.txt}
+    </div>`;
+  }).join('') + '</div>';
+  modal({ title:'📨 Отчёты', body });
+}
+
+function showProfileModal() {
+  const p = S.player;
+  const body = document.createElement('div');
+  const days = Math.floor((Date.now() - new Date(p.ts || Date.now()).getTime()) / 86400000);
+  body.innerHTML = `
+    <div style="text-align:center;margin-bottom:14px;">
+      <div style="font-size:64px;">${RACES[p.race].glyph}</div>
+      <div style="font-size:20px;font-weight:bold;color:var(--gold-bright);">${p.kingdom}</div>
+      <div style="color:#a89070;">@${p.username}</div>
+    </div>
+    <p><b>Раса:</b> ${RACES[p.race].name}</p>
+    <p><b>Бонус расы:</b> ${RACES[p.race].bonus}</p>
+    <p><b>Зданий:</b> ${(p.castle||[]).filter(c=>c.bldId).length + (p.lands||[]).filter(c=>c.bldId).length}</p>
+    <p><b>Армия:</b> ${totalArmy()} воинов</p>
+    <p><b>Очередь стройки:</b> ${p.queue.length} · тренировка: ${p.trainQueue.length} · походы: ${p.marches.length}</p>
+    <p><b>Координаты в мире:</b> ${p.worldPos ? `${p.worldPos.q}, ${p.worldPos.r}` : 'не размещён'}</p>`;
+  modal({ title:'Профиль', body });
+}
+
+// ============== ПРИВЯЗКА UI ==============
+
+function bindUI() {
+  $$('.tab').forEach(t => {
+    t.addEventListener('click', () => {
+      const loc = t.dataset.loc;
+      if (loc === 'menu') { showMenu(); return; }
+      if (loc === 'settings') { showProfileModal(); return; }
+      $$('.tab').forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+      LOC = loc;
+      renderMap();
+    });
+  });
+  $('#sideToggle').addEventListener('click', () => {
+    $('#sidePanel').classList.toggle('show');
+    $('#sideToggle').textContent = $('#sidePanel').classList.contains('show') ? '◀' : '▶';
+  });
+  $$('#sidePanel .ip').forEach(b => {
+    b.addEventListener('click', async () => {
+      const a = b.dataset.act;
+      if (a === 'logout') {
+        await api('/api/logout', { method:'POST' });
+        location.reload();
+        return;
+      }
+      const acts = { profile:showProfileModal, reports:showReportsModal, army:showArmyModal };
+      acts[a]?.();
+      $('#sidePanel').classList.remove('show');
+      $('#sideToggle').textContent = '▶';
+    });
+  });
+  $('#ind-reports').addEventListener('click', showReportsModal);
+
+  // Drag карты
+  const mw = $('#mapwrap');
+  let drag = null;
+  const TH = 8;
+  function onDown(e) {
+    const p = ptr(e);
+    drag = { sx: p.x, sy: p.y, vx: viewport.x, vy: viewport.y, moved: false };
+  }
+  function onMove(e) {
+    if (!drag) return;
+    const p = ptr(e);
+    const dx = p.x - drag.sx, dy = p.y - drag.sy;
+    if (!drag.moved) {
+      if (Math.abs(dx) > TH || Math.abs(dy) > TH) drag.moved = true;
+      else return;
+    }
+    viewport.x = drag.vx + dx; viewport.y = drag.vy + dy;
+    applyViewport();
+  }
+  function onUp() {
+    if (drag && drag.moved) {
+      mw.dataset.dragged = '1';
+      setTimeout(() => { mw.dataset.dragged = ''; }, 100);
+    }
+    drag = null;
+  }
+  function ptr(e) {
+    if (e.touches && e.touches[0]) return { x:e.touches[0].clientX, y:e.touches[0].clientY };
+    if (e.changedTouches && e.changedTouches[0]) return { x:e.changedTouches[0].clientX, y:e.changedTouches[0].clientY };
+    return { x:e.clientX, y:e.clientY };
+  }
+  mw.addEventListener('mousedown', onDown);
+  mw.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onUp);
+  mw.addEventListener('touchstart', onDown, { passive:true });
+  mw.addEventListener('touchmove', onMove, { passive:true });
+  mw.addEventListener('touchend', onUp);
+  window.addEventListener('resize', () => renderMap());
+}
+
+function showMenu() {
+  const grid = document.createElement('div');
+  grid.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:10px;';
+  const items = [
+    ['👑','Профиль', showProfileModal],
+    ['📨','Отчёты', showReportsModal],
+    ['⚔','Армия', showArmyModal],
+    ['ℹ','О игре', () => alert('Третий Мир — клиент-сервер прототип v0.4')],
+  ];
+  for (const [g, n, h] of items) {
+    const c = document.createElement('div');
+    c.style.cssText = 'padding:10px 4px;background:linear-gradient(180deg,#5a3018,#2a1408);border:2px solid var(--gold-dark);border-radius:5px;text-align:center;cursor:pointer;';
+    c.innerHTML = `<div style="font-size:32px;line-height:1;margin-bottom:4px;">${g}</div><div style="font-size:11px;color:var(--gold-bright);font-weight:bold;text-shadow:1px 1px 0 #000;">${n}</div>`;
+    c.onclick = () => { bg.remove(); h(); };
+    grid.appendChild(c);
+  }
+  const bg = modal({ title:'Кабинет', body: grid });
+}
+
+// ============== СТАРТ ==============
+
+(async function init() {
+  initAuth();
+  // Пробуем сразу войти если есть сессия (cookie)
+  try {
+    const r = await fetch('/api/state', { credentials: 'include' });
+    if (r.ok) {
+      S = await r.json();
+      await enterGame();
+    }
+  } catch {}
+})();
+</script>
+</body>
+</html>
